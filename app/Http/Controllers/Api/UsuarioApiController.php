@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UsuarioRequest;
 use App\Models\Usuario;
 use App\Models\Rol;
+use Illuminate\Support\Facades\DB;
 
 class UsuarioApiController extends Controller
 {
@@ -51,19 +52,63 @@ class UsuarioApiController extends Controller
     {
         $usuario = Usuario::findOrFail($id);
 
-        $usuario->update($request->only([
-            'nombre',
-            'usuario',
-            'correo',
-            'id_rol',
-            'estado'
-        ]));
+        $actor = $request->user();
+        $esMismoUsuario = $actor && (int) $actor->id_usuario === (int) $usuario->id_usuario;
 
-        if ($request->filled('contrasena')) {
-            $usuario->update([
-                'contrasena' => bcrypt($request->contrasena)
-            ]);
-        }
+        // S5: la actualización y la revocación de sesiones se aplican juntas para no
+        // dejar una contraseña nueva con tokens viejos vivos si algo falla a mitad.
+        DB::transaction(function () use ($request, $usuario, $actor, $esMismoUsuario) {
+            $rolAnterior = $usuario->id_rol;
+            $estadoAnterior = $usuario->estado;
+
+            $usuario->update($request->only([
+                'nombre',
+                'usuario',
+                'correo',
+                'id_rol',
+                'estado'
+            ]));
+
+            $cambioContrasena = $request->filled('contrasena');
+
+            if ($cambioContrasena) {
+                $usuario->update([
+                    'contrasena' => bcrypt($request->contrasena)
+                ]);
+            }
+
+            $cambioRol = (int) $usuario->id_rol !== (int) $rolAnterior;
+            $desactivado = (int) $estadoAnterior === 1 && (int) $usuario->estado === 0;
+            $cambioRelevante = $cambioContrasena || $cambioRol || $desactivado;
+
+            if (!$cambioRelevante) {
+                return;
+            }
+
+            if (!$esMismoUsuario || $desactivado) {
+                // Usuario objetivo distinto al actor, o auto-desactivación: revocar todas las sesiones
+                $usuario->tokens()->delete();
+
+                return;
+            }
+
+            // Auto-edición con cambio de contraseña/rol: conservar la sesión en curso.
+            $tokenActual = $actor?->currentAccessToken();
+            $tokenActualId = $tokenActual instanceof \Laravel\Sanctum\PersonalAccessToken
+                ? $tokenActual->id
+                : null;
+
+            if ($tokenActualId === null) {
+                // Sin token identificable (p. ej. TransientToken): revocar todo es fail-secure.
+                $usuario->tokens()->delete();
+
+                return;
+            }
+
+            $usuario->tokens()
+                ->where('id', '!=', $tokenActualId)
+                ->delete();
+        });
 
         return response()->json([
             'success' => true,
@@ -76,6 +121,7 @@ class UsuarioApiController extends Controller
     {
         try {
             $usuario = Usuario::findOrFail($id);
+            $usuario->tokens()->delete();
             $usuario->delete();
 
             return response()->json([
@@ -97,6 +143,10 @@ class UsuarioApiController extends Controller
         $usuario->update([
             'estado' => !$usuario->estado
         ]);
+
+        if (!$usuario->estado) {
+            $usuario->tokens()->delete();
+        }
 
         return response()->json([
             'success' => true,

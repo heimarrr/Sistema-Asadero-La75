@@ -27,6 +27,14 @@ class RolMiddleware
 
         $user = Auth::user();
 
+        // S4: defensa en profundidad — corta tokens vivos de usuarios desactivados
+        // aunque la revocación no se haya ejecutado (p. ej. edición directa en BD).
+        if ((int) $user->estado !== 1) {
+            return response()->json([
+                'message' => 'Usuario inactivo.',
+            ], 401);
+        }
+
         // 2. Verificar si el rol del usuario está en la lista de permitidos
         if (!in_array($user->id_rol, $roles)) {
             return response()->json([

@@ -13,6 +13,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // S1: en Railway la conexión llega desde el proxy de la plataforma, así que
+        // REMOTE_ADDR sería la IP del proxy para todos los usuarios. Se confía en el
+        // llamador para que Request::ip() devuelva la IP real desde X-Forwarded-For;
+        // sin esto la componente IP del límite de login sería constante y un atacante
+        // podría bloquear el login de cualquier cuenta. Riesgo asumido: si la app se
+        // expusiera sin proxy delante, un cliente podría falsificar X-Forwarded-For.
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias([
             'role' => \App\Http\Middleware\RolMiddleware::class,
         ]);

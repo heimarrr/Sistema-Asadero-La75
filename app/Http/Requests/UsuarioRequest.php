@@ -48,7 +48,7 @@ class UsuarioRequest extends FormRequest
             'contrasena' => [
                 $esUpdate ? 'nullable' : 'required',
                 'string',
-                'min:6',
+                'min:8',
                 'max:255',
             ],
             'id_rol' => 'required|exists:roles,id_rol',
@@ -67,7 +67,7 @@ class UsuarioRequest extends FormRequest
             'correo.email'       => 'El correo no tiene un formato válido.',
             'correo.unique'      => 'Ese correo ya está registrado.',
             'contrasena.required' => 'La contraseña es obligatoria.',
-            'contrasena.min'     => 'La contraseña debe tener al menos 6 caracteres.',
+            'contrasena.min'     => 'La contraseña debe tener al menos 8 caracteres.',
             'id_rol.required'    => 'El rol es obligatorio.',
             'id_rol.exists'      => 'El rol seleccionado no existe.',
         ];

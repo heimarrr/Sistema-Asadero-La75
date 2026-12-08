@@ -78,7 +78,7 @@ class UsuarioTest extends TestCase
             'nombre' => 'Carlos123', // Inválido por OnlyLetters
             'usuario' => 'usr',      // Inválido por min:4
             'correo' => 'no-es-correo', // Inválido por formato email
-            'contrasena' => '123',   // Inválido por min:6
+            'contrasena' => '123',   // Inválido por min:8
             'id_rol' => 99999,       // Inválido por exists:roles
             'estado' => 'no-booleano'
         ];

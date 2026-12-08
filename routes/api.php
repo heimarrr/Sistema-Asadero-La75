@@ -19,6 +19,7 @@ Route::post('/login', [AuthApiController::class, 'login']);
 Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/logout', [AuthApiController::class, 'logout']);
+    Route::get('/me', [AuthApiController::class, 'me']);
 
     /*
     |--------------------------------------------------------------------------
@@ -80,22 +81,32 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::apiResource('ventas', VentaApiController::class);
     });
 
-    // PRODUCTOS
-
+    /*
+    |--------------------------------------------------------------------------
+    | PRODUCTOS
+    | LECTURA: ADMIN + CAJERO + COMPRAS
+    |--------------------------------------------------------------------------
+    */
     Route::middleware('role:1,2,3')->group(function () {
 
-        // Productos
-        Route::apiResource('productos', ProductoApiController::class);
+        Route::get('productos', [ProductoApiController::class, 'index'])->name('productos.index');
+        Route::get('productos/{producto}', [ProductoApiController::class, 'show'])->name('productos.show');
+    });
+
+    /*
+    |--------------------------------------------------------------------------
+    | PRODUCTOS
+    | ESCRITURA: ADMIN + COMPRAS
+    |--------------------------------------------------------------------------
+    */
+    Route::middleware('role:1,3')->group(function () {
+
+        Route::post('productos', [ProductoApiController::class, 'store'])->name('productos.store');
+        Route::match(['put', 'patch'], 'productos/{producto}', [ProductoApiController::class, 'update'])->name('productos.update');
+        Route::delete('productos/{producto}', [ProductoApiController::class, 'destroy'])->name('productos.destroy');
         Route::post(
             'productos/{id}/toggle-estado',
             [ProductoApiController::class, 'toggleEstado']
-        );
-
-        // Categorías
-        Route::apiResource('categorias', CategoriaApiController::class);
-        Route::post(
-            'categorias/{id}/toggle-estado',
-            [CategoriaApiController::class, 'toggleEstado']
         );
     });
 });
