@@ -8,6 +8,8 @@ use App\Models\Venta;
 use App\Models\Producto;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Carbon\Carbon;
 
 class VentaApiController extends Controller
@@ -54,7 +56,7 @@ class VentaApiController extends Controller
 
                 // Verificar stock
                 if ($cantidad > $producto->stock_actual) {
-                    throw new \Exception(
+                    throw new \DomainException(
                         "Stock insuficiente para '{$producto->nombre}'"
                     );
                 }
@@ -108,14 +110,35 @@ class VentaApiController extends Controller
                 'message' => 'Venta registrada correctamente',
                 'data' => $venta
             ], 201);
-        } catch (\Exception $e) {
+        } catch (\DomainException $e) {
 
             DB::rollBack();
 
             return response()->json([
                 'success' => false,
-                'message' => 'Error: ' . $e->getMessage()
+                'message' => $e->getMessage(),
+                'code' => 'BUSINESS_ERROR',
+                'data' => null
             ], 400);
+        } catch (\Throwable $e) {
+
+            DB::rollBack();
+
+            $correlationId = (string) Str::uuid();
+
+            Log::error('Error inesperado al registrar la venta', [
+                'correlation_id' => $correlationId,
+                'exception' => get_class($e),
+                'detail' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Error inesperado al registrar la venta.',
+                'code' => 'INTERNAL_ERROR',
+                'data' => null,
+                'correlation_id' => $correlationId
+            ], 500);
         }
     }
 
@@ -131,18 +154,20 @@ class VentaApiController extends Controller
 
     public function destroy($id)
     {
+        $venta = Venta::with('detalleVentas')->findOrFail($id);
+
+        if ($venta->status == 0) {
+            return response()->json([
+                    'success' => false,
+                    'message' => 'La venta ya está anulada',
+                    'code' => 'BUSINESS_ERROR',
+                    'data' => null
+                ], 400);
+        }
+
         DB::beginTransaction();
 
         try {
-            $venta = Venta::with('detalleVentas')->findOrFail($id);
-
-            if ($venta->status == 0) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'La venta ya está anulada'
-                ], 400);
-            }
-
             foreach ($venta->detalleVentas as $detalle) {
 
                 $producto = Producto::find($detalle->id_producto);
@@ -162,13 +187,35 @@ class VentaApiController extends Controller
                 'success' => true,
                 'message' => 'Venta anulada correctamente'
             ]);
-        } catch (\Exception $e) {
+        } catch (\DomainException $e) {
+
             DB::rollBack();
 
             return response()->json([
                 'success' => false,
-                'message' => 'Error al anular: ' . $e->getMessage()
+                'message' => $e->getMessage(),
+                'code' => 'BUSINESS_ERROR',
+                'data' => null
             ], 400);
+        } catch (\Throwable $e) {
+
+            DB::rollBack();
+
+            $correlationId = (string) Str::uuid();
+
+            Log::error('Error inesperado al anular la venta', [
+                'correlation_id' => $correlationId,
+                'exception' => get_class($e),
+                'detail' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Error inesperado al anular la venta.',
+                'code' => 'INTERNAL_ERROR',
+                'data' => null,
+                'correlation_id' => $correlationId
+            ], 500);
         }
     }
 }

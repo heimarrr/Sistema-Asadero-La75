@@ -9,6 +9,7 @@ use App\Models\Producto;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class CompraApiController extends Controller
 {
@@ -89,19 +90,25 @@ class CompraApiController extends Controller
                 'data' => $compra
             ], 201);
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
 
             DB::rollBack();
 
-            Log::error(
-                'Error al registrar la compra: ' . $e->getMessage()
-            );
+            $correlationId = (string) Str::uuid();
+
+            Log::error('Error inesperado al registrar la compra', [
+                'correlation_id' => $correlationId,
+                'exception' => get_class($e),
+                'detail' => $e->getMessage(),
+            ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Error al registrar la compra.',
-                'error' => $e->getMessage()
-            ], 400);
+                'message' => 'Error inesperado al registrar la compra.',
+                'code' => 'INTERNAL_ERROR',
+                'data' => null,
+                'correlation_id' => $correlationId
+            ], 500);
         }
     }
 
@@ -127,7 +134,9 @@ class CompraApiController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'La compra ya está anulada.'
+                'message' => 'La compra ya está anulada.',
+                'code' => 'BUSINESS_ERROR',
+                'data' => null
             ], 400);
         }
 
@@ -164,19 +173,25 @@ class CompraApiController extends Controller
                 'message' => 'Compra anulada correctamente.'
             ]);
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
 
             DB::rollBack();
 
-            Log::error(
-                'Error al anular la compra: ' . $e->getMessage()
-            );
+            $correlationId = (string) Str::uuid();
+
+            Log::error('Error inesperado al anular la compra', [
+                'correlation_id' => $correlationId,
+                'exception' => get_class($e),
+                'detail' => $e->getMessage(),
+            ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Error al anular la compra.',
-                'error' => $e->getMessage()
-            ], 400);
+                'message' => 'Error inesperado al anular la compra.',
+                'code' => 'INTERNAL_ERROR',
+                'data' => null,
+                'correlation_id' => $correlationId
+            ], 500);
         }
     }
 }

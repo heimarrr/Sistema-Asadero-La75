@@ -7,6 +7,7 @@ use App\Models\Producto;
 use App\Models\Usuario;
 use App\Models\Venta;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -347,8 +348,12 @@ class VentasTest extends TestCase
         // Primera anulación
         $this->actAsUser()->deleteJson('/api/ventas/' . $idVenta);
 
-        // Segunda anulación (debe fallar)
+        // Segunda anulación (debe fallar) y sin transacción colgante
+        $nivelAntes = DB::transactionLevel();
+
         $response = $this->actAsUser()->deleteJson('/api/ventas/' . $idVenta);
+
+        $this->assertSame($nivelAntes, DB::transactionLevel());
 
         $response->assertStatus(400)
                  ->assertJson([

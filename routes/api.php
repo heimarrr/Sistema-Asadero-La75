@@ -67,7 +67,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
 
         // Compras
-        Route::apiResource('compras', CompraApiController::class);
+        Route::apiResource('compras', CompraApiController::class)->except(['update']);
     });
 
     /*
@@ -78,7 +78,7 @@ Route::middleware('auth:sanctum')->group(function () {
     */
     Route::middleware('role:1,2')->group(function () {
 
-        Route::apiResource('ventas', VentaApiController::class);
+        Route::apiResource('ventas', VentaApiController::class)->except(['update']);
     });
 
     /*

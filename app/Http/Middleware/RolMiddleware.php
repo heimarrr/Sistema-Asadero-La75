@@ -20,8 +20,10 @@ class RolMiddleware
         // 1. Verificar si el usuario está autenticado
         if (!Auth::check()) {
             return response()->json([
-                'error' => 'No autenticado.',
-                'message' => 'Debe iniciar sesión para acceder a este recurso.'
+                'success' => false,
+                'message' => 'Debe iniciar sesión para acceder a este recurso.',
+                'code' => 'UNAUTHENTICATED',
+                'data' => null
             ], 401); // 401 Unauthorized
         }
 
@@ -31,15 +33,20 @@ class RolMiddleware
         // aunque la revocación no se haya ejecutado (p. ej. edición directa en BD).
         if ((int) $user->estado !== 1) {
             return response()->json([
+                'success' => false,
                 'message' => 'Usuario inactivo.',
+                'code' => 'USER_INACTIVE',
+                'data' => null
             ], 401);
         }
 
         // 2. Verificar si el rol del usuario está en la lista de permitidos
         if (!in_array($user->id_rol, $roles)) {
             return response()->json([
-                'error' => 'Acceso denegado.',
-                'message' => 'No tienes los permisos (rol: ' . $user->id_rol . ') necesarios para esta acción.'
+                'success' => false,
+                'message' => 'No tienes los permisos (rol: ' . $user->id_rol . ') necesarios para esta acción.',
+                'code' => 'FORBIDDEN',
+                'data' => null
             ], 403); // 403 Forbidden
         }
 

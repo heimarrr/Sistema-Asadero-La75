@@ -49,7 +49,10 @@ class AuthApiController extends Controller
             RateLimiter::hit($claveIp, 60);
 
             return response()->json([
-                'message' => 'Credenciales incorrectas o usuario inactivo.'
+                'success' => false,
+                'message' => 'Credenciales incorrectas o usuario inactivo.',
+                'code' => 'INVALID_CREDENTIALS',
+                'data' => null
             ], 401);
         }
 
@@ -85,7 +88,10 @@ class AuthApiController extends Controller
     private function limiteAlcanzado(string $clave, string $mensaje)
     {
         return response()->json([
+            'success' => false,
             'message' => $mensaje,
+            'code' => 'RATE_LIMITED',
+            'data' => null
         ], 429, ['Retry-After' => (string) RateLimiter::availableIn($clave)]);
     }
 
@@ -112,7 +118,10 @@ class AuthApiController extends Controller
         // (desactivación previa a este deploy o edición directa en BD) no debe servir.
         if ((int) $usuario->estado !== 1) {
             return response()->json([
+                'success' => false,
                 'message' => 'Usuario inactivo.',
+                'code' => 'USER_INACTIVE',
+                'data' => null
             ], 401);
         }
 
