@@ -68,57 +68,10 @@ class ProductoTest extends TestCase
      * UT-002 / CP04.5
      * Verificar que no se permita stock negativo.
      */
-    public function test_rechaza_stock_negativo(): void
+    public function test_stock_actual_no_forma_parte_de_las_reglas_del_crud(): void
     {
-        $request = new ProductoRequest();
+        $rules = (new ProductoRequest())->rules();
 
-        $rules = $request->rules();
-
-        $validator = Validator::make(
-            [
-                'stock_actual' => -1,
-            ],
-            [
-                'stock_actual' => $rules['stock_actual'],
-            ]
-        );
-
-        $this->assertTrue($validator->fails());
-
-        $this->assertTrue(
-            $validator->errors()->has('stock_actual')
-        );
-    }
-
-    /**
-     * Verificar que se permita stock igual o mayor a cero.
-     */
-    public function test_acepta_stock_cero_y_positivo(): void
-    {
-        $request = new ProductoRequest();
-
-        $rules = $request->rules();
-
-        $validator = Validator::make(
-            [
-                'stock_actual' => 0,
-            ],
-            [
-                'stock_actual' => $rules['stock_actual'],
-            ]
-        );
-
-        $this->assertFalse($validator->fails());
-
-        $validator = Validator::make(
-            [
-                'stock_actual' => 10,
-            ],
-            [
-                'stock_actual' => $rules['stock_actual'],
-            ]
-        );
-
-        $this->assertFalse($validator->fails());
+        $this->assertArrayNotHasKey('stock_actual', $rules);
     }
 }

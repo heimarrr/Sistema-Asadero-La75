@@ -23,7 +23,6 @@ class ProductoApiController extends Controller
         $producto = Producto::create([
             'nombre' => $request->nombre,
             'descripcion' => $request->descripcion,
-            'stock_actual' => $request->stock_actual,
             'unidad_medida' => $request->unidad_medida,
             'precio_compra' => $request->precio_compra,
             'precio_venta' => $request->precio_venta,
@@ -56,7 +55,6 @@ class ProductoApiController extends Controller
         $producto->update($request->only([
             'nombre',
             'descripcion',
-            'stock_actual',
             'unidad_medida',
             'precio_compra',
             'precio_venta',

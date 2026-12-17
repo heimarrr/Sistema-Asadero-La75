@@ -48,10 +48,16 @@ class VentaApiController extends Controller
         try {
             $totalCalculado = 0;
             $productosVenta = [];
+            $productosBloqueados = [];
+
+            foreach (collect($request->productos)->sortBy('id_producto') as $item) {
+                $productosBloqueados[$item['id_producto']] =
+                    Producto::whereKey($item['id_producto'])->lockForUpdate()->firstOrFail();
+            }
 
             foreach ($request->productos as $item) {
 
-                $producto = Producto::findOrFail($item['id_producto']);
+                $producto = $productosBloqueados[$item['id_producto']];
                 $cantidad = (int) $item['cantidad'];
 
                 // Verificar stock
@@ -77,10 +83,7 @@ class VentaApiController extends Controller
 
             $venta = Venta::create([
                 'id_usuario' => Auth::id(),
-                'fecha' => $request->get(
-                    'fecha',
-                    Carbon::now()->format('Y-m-d')
-                ),
+                'fecha' => Carbon::now('America/Bogota')->toDateString(),
                 'total' => $totalCalculado,
                 'status' => 1,
             ]);

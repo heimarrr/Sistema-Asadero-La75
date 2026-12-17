@@ -9,6 +9,7 @@ use App\Models\Producto;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Carbon\Carbon;
 use Illuminate\Support\Str;
 
 class CompraApiController extends Controller
@@ -35,12 +36,14 @@ class CompraApiController extends Controller
             $compra = Compra::create([
                 'id_proveedor' => $request->id_proveedor,
                 'id_usuario' => Auth::id(),
-                'fecha' => $request->fecha,
+                'fecha' => Carbon::now('America/Bogota')->toDateString(),
                 'total' => $request->total_compra,
                 'status' => 1,
             ]);
 
-            foreach ($request->productos as $item) {
+            $items = collect($request->productos)->sortBy('id_producto');
+
+            foreach ($items as $item) {
 
                 $subtotal = round(
                     $item['cantidad'] * $item['precio_unitario'],
@@ -55,7 +58,7 @@ class CompraApiController extends Controller
                     'status' => 1,
                 ]);
 
-                $producto = Producto::find($item['id_producto']);
+                $producto = Producto::whereKey($item['id_producto'])->lockForUpdate()->first();
 
                 if ($producto) {
 
@@ -64,21 +67,6 @@ class CompraApiController extends Controller
 
                     $producto->save();
 
-                    // 🔥 Regla especial
-                    if ($producto->nombre === 'Pollo crudo') {
-
-                        $polloAsado = Producto::where(
-                            'nombre',
-                            'Pollo asado'
-                        )->first();
-
-                        if ($polloAsado) {
-
-                            $polloAsado->stock_actual += $item['cantidad'];
-
-                            $polloAsado->save();
-                        }
-                    }
                 }
             }
 
@@ -150,15 +138,14 @@ class CompraApiController extends Controller
 
                 if ($producto) {
 
-                    // 🔥 Revertir stock
-                    $producto->stock_actual =
-                        $producto->stock_actual - $detalle->cantidad;
-
-                    if ($producto->stock_actual < 0) {
-                        $producto->stock_actual = 0;
+                                        // D2: rechazar si el stock ya fue consumido; nunca forzar a cero.
+                    if ((float) $producto->stock_actual < (float) $detalle->cantidad) {
+                        throw new \DomainException(
+                            "No se puede anular la compra: stock insuficiente para '{$producto->nombre}'"
+                        );
                     }
 
-                    $producto->save();
+                    $producto->decrement('stock_actual', $detalle->cantidad);
                 }
             }
 
@@ -173,6 +160,16 @@ class CompraApiController extends Controller
                 'message' => 'Compra anulada correctamente.'
             ]);
 
+        } catch (\DomainException $e) {
+
+            DB::rollBack();
+
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+                'code' => 'BUSINESS_ERROR',
+                'data' => null
+            ], 400);
         } catch (\Throwable $e) {
 
             DB::rollBack();

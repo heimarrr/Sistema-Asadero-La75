@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class VentaRequest extends FormRequest
 {
@@ -15,9 +16,17 @@ class VentaRequest extends FormRequest
     {
         return [
             'productos' => 'required|array|min:1',
-            'productos.*.id_producto' => 'required|integer|exists:productos,id_producto',
+            'productos.*.id_producto' => [
+                'required',
+                'integer',
+                Rule::exists('productos', 'id_producto')->where(function ($query) {
+                    $query->where('tipo', 'venta')
+                        ->where('status', 1)
+                        ->whereNotNull('precio_venta')
+                        ->where('precio_venta', '>', 0);
+                }),
+            ],
             'productos.*.cantidad' => 'required|integer|min:1|max:10000',
-            'fecha' => 'nullable|date|date_format:Y-m-d',
         ];
     }
 

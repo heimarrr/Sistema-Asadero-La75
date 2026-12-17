@@ -28,7 +28,6 @@ class ProductoRequest extends FormRequest
                 'max:200',
                 new AlphaNumericText,
             ],
-            'stock_actual' => 'required|numeric|min:0',
             'unidad_medida' => [
                 'required',
                 'string',

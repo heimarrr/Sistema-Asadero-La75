@@ -68,9 +68,8 @@ class ProductoTest extends TestCase
                  ->assertJson([
                      'success' => true,
                      'message' => 'Producto creado correctamente',
-                     'data' => [
-                         'nombre' => 'Pollo Asado Entero',
-                         'stock_actual' => 15,
+                      'data' => [
+                          'nombre' => 'Pollo Asado Entero',
                          'unidad_medida' => 'Unidades',
                          'tipo' => 'venta',
                          'id_categoria' => $categoria->id_categoria,
@@ -80,6 +79,7 @@ class ProductoTest extends TestCase
         $this->assertDatabaseHas('productos', [
             'nombre' => 'Pollo Asado Entero',
             'precio_venta' => 35000,
+            'stock_actual' => 0,
         ]);
     }
 
@@ -87,43 +87,40 @@ class ProductoTest extends TestCase
     public function test_cp04_2_registrar_producto_con_campos_obligatorios_vacios()
     {
         $response = $this->actAsAdmin()
-                         ->postJson('/api/productos', []);
+            ->postJson('/api/productos', []);
 
         $response->assertStatus(422)
-                 ->assertJsonValidationErrors([
-                     'nombre',
-                     'stock_actual',
-                     'unidad_medida',
-                     'tipo',
-                     'id_categoria'
-                 ]);
+            ->assertJsonValidationErrors([
+                'nombre',
+                'unidad_medida',
+                'tipo',
+                'id_categoria'
+            ]);
     }
 
     //cp 4.3
     public function test_cp04_3_registrar_producto_con_datos_invalidos()
     {
         $data = [
-            'nombre' => 'Po',               // Inválido por min:3
-            'stock_actual' => -5,          // Inválido por min:0
+            'nombre' => 'Po',
             'unidad_medida' => 'Unidades',
-            'precio_compra' => -100,       // Inválido por min:0
-            'precio_venta' => 'no-numero', // Inválido por numeric
-            'tipo' => 'otro_tipo',         // Inválido por in:insumo,venta
-            'id_categoria' => 99999,       // Inválido por exists:categorias
+            'precio_compra' => -100,
+            'precio_venta' => 'no-numero',
+            'tipo' => 'otro_tipo',
+            'id_categoria' => 99999,
         ];
 
         $response = $this->actAsAdmin()
-                         ->postJson('/api/productos', $data);
+            ->postJson('/api/productos', $data);
 
         $response->assertStatus(422)
-                 ->assertJsonValidationErrors([
-                     'nombre',
-                     'stock_actual',
-                     'precio_compra',
-                     'precio_venta',
-                     'tipo',
-                     'id_categoria'
-                 ]);
+            ->assertJsonValidationErrors([
+                'nombre',
+                'precio_compra',
+                'precio_venta',
+                'tipo',
+                'id_categoria'
+            ]);
     }
 
     //cp 4.4
@@ -254,7 +251,7 @@ class ProductoTest extends TestCase
                          ->putJson('/api/productos/' . $producto->getKey(), $invalidData);
 
         $response->assertStatus(422)
-                 ->assertJsonValidationErrors(['nombre', 'stock_actual', 'tipo']);
+                 ->assertJsonValidationErrors(['nombre', 'tipo']);
     }
 
     //cp 4.8
