@@ -19,7 +19,7 @@ php artisan key:generate
 php artisan serve
 ```
 
-El esquema de negocio se creó históricamente desde el dump `Database/asadero_la75.sql`, pero existe un SQL sanitizado para CI en `database/sql/asadero_ci.sql` y una migración idempotente que añade índices en `fecha`. No ejecutar otras migraciones sobre una base existente sin revisión.
+El esquema de negocio está versionado en `database/migrations/2026_06_17_000001_create_asadero_business_tables.php` (idempotente) y los índices en `fecha` en la migración posterior. Los datos iniciales realistas se cargan con `Database\Seeders\AsaderoSeeder` (roles, usuarios con nombres con tilde, 18 productos, 3 proveedores, compras y ventas de los últimos 7 días). El dump `Database/asadero_la75.sql` y `database/sql/asadero_ci.sql` se conservan solo como referencia/atajo para CI.
 
 ## Variables de entorno
 
@@ -64,7 +64,7 @@ php artisan test                 # 115 pruebas, 694 aserciones
 php artisan test --testsuite=Unit
 ```
 
-La suite completa requiere la base de prueba `asadero_la75_testing`. En CI se aprovisiona automáticamente con `database/sql/asadero_ci.sql` (esquema y semillas sin PII ni tokens) y se ejecuta `php artisan test` completo.
+La suite completa requiere la base de prueba `asadero_la75_testing`. Para reconstruirla desde cero: crear la base vacía y ejecutar `APP_ENV=testing php artisan migrate --seed --force`. En CI se aprovisiona automáticamente con `database/sql/asadero_ci.sql` (generado desde la BD sembrada, sin tokens ni PII real) y se ejecuta `php artisan test` completo.
 
 ## Despliegue y limitaciones conocidas
 
