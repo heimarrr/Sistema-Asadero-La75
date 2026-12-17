@@ -5,8 +5,34 @@ on:
   pull_request:
     branches: [ main, master ]
 jobs:
-  unit:
+  test:
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: asadero_la75_testing
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      APP_ENV: testing
+      APP_KEY: base64:MZSIhoclJApzfPAIwThkwpVh9wvVgGNwn+fIOHs1JEc=
+      APP_DEBUG: false
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: asadero_la75_testing
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      CACHE_STORE: array
+      QUEUE_CONNECTION: sync
+      SESSION_DRIVER: array
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -18,7 +44,7 @@ jobs:
         run: composer install --no-interaction --prefer-dist
       - name: PHP syntax check
         run: find app routes tests -name "*.php" -print0 | xargs -0 -n1 php -l
-      - name: Unit tests (sin base de datos)
-        run: php artisan test --testsuite=Unit
-# La suite Feature requiere la BD de negocio; no hay migraciones ni seed
-# sanitizado versionado. Pendiente de autorización para CI reproducible.
+      - name: Preparar base de prueba sanitizada
+        run: mysql -h 127.0.0.1 -uroot -proot asadero_la75_testing < database/sql/asadero_ci.sql
+      - name: Test suite
+        run: php artisan test

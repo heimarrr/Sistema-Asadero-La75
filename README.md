@@ -19,11 +19,11 @@ php artisan key:generate
 php artisan serve
 ```
 
-El esquema de negocio **no está versionado en migraciones**: la fuente de verdad es el dump `Database/asadero_la75.sql` (ver `../auditoria/informes/VALIDATION_REPORT.md`). No ejecutar `migrate` sobre una base existente sin revisión.
+El esquema de negocio se creó históricamente desde el dump `Database/asadero_la75.sql`, pero existe un SQL sanitizado para CI en `database/sql/asadero_ci.sql` y una migración idempotente que añade índices en `fecha`. No ejecutar otras migraciones sobre una base existente sin revisión.
 
 ## Variables de entorno
 
-Copiar `.env.example`. Los valores sensibles (`APP_KEY`, contraseñas) no se versionan. Para pruebas se usa `.env.testing` con la base `asadero_la75_testing`.
+Copiar `.env.example`. Los valores sensibles (`APP_KEY`, contraseñas) no se versionan. Para pruebas locales se usa `.env.testing` (ignorado por Git) con la base `asadero_la75_testing`.
 
 ## Autenticación y roles
 
@@ -64,7 +64,7 @@ php artisan test                 # 115 pruebas, 694 aserciones
 php artisan test --testsuite=Unit
 ```
 
-La suite Feature requiere la base de prueba `asadero_la75_testing`. En CI solo se ejecuta la suite Unit porque el esquema de negocio no está versionado ni se dispone de un seed sanitizado.
+La suite completa requiere la base de prueba `asadero_la75_testing`. En CI se aprovisiona automáticamente con `database/sql/asadero_ci.sql` (esquema y semillas sin PII ni tokens) y se ejecuta `php artisan test` completo.
 
 ## Despliegue y limitaciones conocidas
 
