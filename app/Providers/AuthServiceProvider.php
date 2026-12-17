@@ -7,19 +7,5 @@ use Illuminate\Support\Facades\Gate;
 
 class AuthServiceProvider extends ServiceProvider
 {
-    public function boot(): void
-    {
-        Gate::define('admin', function ($user) {
-            return $user->id_rol == 1;
-        });
-
-
-        Gate::define('cajero', function ($user) {
-            return $user->id_rol == 2;
-        });
-
-        Gate::define('compras', function ($user) {
-            return $user->id_rol == 3;
-        });
-    }
+    // La autorización por rol vive en RolMiddleware; estos Gates no se usan.
 }

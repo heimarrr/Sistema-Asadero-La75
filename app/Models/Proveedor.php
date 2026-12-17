@@ -20,8 +20,4 @@ class Proveedor extends Model
         'status'
     ];
 
-    public function productos()
-    {
-        return $this->hasMany(Producto::class, 'id_proveedor', 'id_proveedor');
-    }
 }

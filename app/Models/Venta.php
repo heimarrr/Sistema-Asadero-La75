@@ -23,11 +23,6 @@ class Venta extends Model
         return $this->belongsTo(Usuario::class, 'id_usuario');
     }
 
-    public function detalles()
-    {
-        return $this->hasMany(DetalleVenta::class, 'id_venta');
-    }
-
     public function detalleVentas()
     {
         return $this->hasMany(DetalleVenta::class, 'id_venta', 'id_venta');

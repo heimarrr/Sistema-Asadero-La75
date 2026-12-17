@@ -13,6 +13,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->api(prepend: [\App\Http\Middleware\ForceJsonResponse::class]);
+
         // S1: en Railway la conexión llega desde el proxy de la plataforma, así que
         // REMOTE_ADDR sería la IP del proxy para todos los usuarios. Se confía en el
         // llamador para que Request::ip() devuelva la IP real desde X-Forwarded-For;

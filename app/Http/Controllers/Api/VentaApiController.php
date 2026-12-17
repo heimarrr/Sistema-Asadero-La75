@@ -24,23 +24,6 @@ class VentaApiController extends Controller
         ]);
     }
 
-    public function calcularTotalVenta(array $productos): float
-    {
-        $total = 0;
-
-        foreach ($productos as $producto) {
-            $subtotal = $producto['precio_unitario'] * $producto['cantidad'];
-            $total += $subtotal;
-        }
-
-        return $total;
-    }
-
-    public function validarStock(int $cantidad, int $stockDisponible): bool
-    {
-        return $cantidad <= $stockDisponible;
-    }
-
     public function store(VentaRequest $request)
     {
         DB::beginTransaction();

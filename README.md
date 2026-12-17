@@ -1,59 +1,74 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Sistema Asadero La 75 — Backend
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+API REST en **Laravel 12 / PHP 8.2** para el punto de venta del asadero. Autenticación con **Sanctum** (Bearer), autorización por rol mediante `RolMiddleware` y almacenamiento en MySQL/MariaDB.
 
-## About Laravel
+## Requisitos
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- PHP 8.2 con extensiones `pdo_mysql`, `mbstring`.
+- Composer 2.
+- MySQL 8 / MariaDB 10.4 o superior.
+- Node 20+ solo si se construyen assets (la API no lo requiere).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Instalación
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+# Crear la base de datos indicada en DB_DATABASE e importar el esquema/datos iniciales
+php artisan serve
+```
 
-## Learning Laravel
+El esquema de negocio **no está versionado en migraciones**: la fuente de verdad es el dump `Database/asadero_la75.sql` (ver `../auditoria/informes/VALIDATION_REPORT.md`). No ejecutar `migrate` sobre una base existente sin revisión.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## Variables de entorno
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Copiar `.env.example`. Los valores sensibles (`APP_KEY`, contraseñas) no se versionan. Para pruebas se usa `.env.testing` con la base `asadero_la75_testing`.
 
-## Laravel Sponsors
+## Autenticación y roles
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+- `POST /api/login` devuelve un token Bearer con expiración (`SANCTUM_EXPIRATION`, 720 min por defecto).
+- `POST /api/logout` revoca el token actual; `GET /api/me` devuelve el usuario autenticado.
+- Roles: **1 Administrador**, **2 Cajero**, **3 Compras**.
+  - Admin: usuarios, roles, proveedores, categorías, compras, ventas y productos (escritura).
+  - Cajero: ventas y lectura de productos.
+  - Compras: proveedores, categorías, compras y productos (escritura).
+- Las respuestas de error usan `{success:false, message, code, data:null}`. Los errores de validación mantienen el formato estándar de Laravel.
 
-### Premium Partners
+## Endpoints principales
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+| Método | Ruta | Permiso |
+|---|---|---|
+| POST | `/api/login`, `/api/logout`, `/api/me` | público / autenticado |
+| GET, POST, DELETE | `/api/ventas` | roles 1, 2 |
+| GET, POST, DELETE | `/api/compras` | roles 1, 3 |
+| GET, POST, PUT, DELETE | `/api/productos` | GET 1,2,3 · escritura 1,3 |
+| GET, POST, PUT, DELETE | `/api/usuarios`, `/api/roles` | rol 1 |
+| GET, POST, PUT, DELETE | `/api/proveedores`, `/api/categorias` | roles 1, 3 |
 
-## Contributing
+Ventas y compras **no exponen** `PUT/PATCH`: no son operaciones editables.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Reglas de inventario vigentes
 
-## Code of Conduct
+- Las compras incrementan el stock del producto comprado; no existe la regla "Pollo crudo → Pollo asado" (fue retirada por inalcanzable).
+- La anulación de una compra se rechaza si el stock ya fue consumido; nunca fuerza el saldo a cero.
+- Las ventas validan y bloquean stock con `lockForUpdate()` dentro de una transacción.
+- Solo se venden productos `tipo='venta'`, activos y con `precio_venta > 0`.
+- `stock_actual` no se edita desde el CRUD; las altas de producto nacen con stock 0.
+- La fecha de negocio se calcula en servidor en `America/Bogota`.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Pruebas
 
-## Security Vulnerabilities
+```bash
+php artisan test                 # 115 pruebas, 694 aserciones
+php artisan test --testsuite=Unit
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+La suite Feature requiere la base de prueba `asadero_la75_testing`. En CI solo se ejecuta la suite Unit porque el esquema de negocio no está versionado ni se dispone de un seed sanitizado.
 
-## License
+## Despliegue y limitaciones conocidas
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- `Dockerfile` usa `php -S` (monoproceso); no hay disparador de `schedule:run` verificado: la poda diaria de tokens (`routes/console.php`) requiere que la plataforma ejecute el scheduler.
+- Configurar `APP_DEBUG=false` y CORS con los orígenes reales en producción.
+- `trustProxies(at: '*')` es una decisión documentada en `docs/DECISIONS.md`: revisar la topología real del proxy antes de cambiarla.
+- Documentación adicional: `../docs/DECISIONS.md`, `../docs/PROGRESS.md` y `../auditoria/informes/PROJECT_ASSESSMENT_V2.md` (auditoría).

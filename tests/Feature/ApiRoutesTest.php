@@ -25,4 +25,12 @@ class ApiRoutesTest extends TestCase
 
         $this->assertCount(0, $rutasDeActualizacion);
     }
+
+    public function test_ruta_api_sin_cabecera_accept_devuelve_401_json(): void
+    {
+        $response = $this->get('/api/productos');
+
+        $response->assertStatus(401)
+            ->assertHeader('Content-Type', 'application/json');
+    }
 }
