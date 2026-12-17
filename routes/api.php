@@ -20,6 +20,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/logout', [AuthApiController::class, 'logout']);
     Route::get('/me', [AuthApiController::class, 'me']);
+    Route::get('/dashboard', [\App\Http\Controllers\Api\DashboardApiController::class, 'index']);
 
     /*
     |--------------------------------------------------------------------------
