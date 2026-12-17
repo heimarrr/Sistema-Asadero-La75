@@ -291,40 +291,41 @@ class VentasTest extends TestCase
         ]);
     }
 
-    public function test_cp08_12_anular_venta_especial_pollo_asado_restaurar_stock_crudo()
+    public function test_cp08_12_vender_pollo_asado_no_modifica_stock_de_crudo()
     {
-        $stockPolloAsado = 10;
-        $stockPolloCrudo = 15;
-        $cantidadVendido = 3;
-
-        $polloAsado = $this->createProducto($stockPolloAsado, 35000, 'Pollo asado');
-        $polloCrudo = $this->createProducto($stockPolloCrudo, 20000, 'Pollo crudo');
+        $asado = $this->createProducto(10, 35000, 'Pollo asado');
+        $crudo = $this->createProducto(15, 20000, 'Pollo crudo');
 
         $payload = [
             'fecha' => now()->format('Y-m-d'),
             'productos' => [
-                [
-                    'id_producto' => $polloAsado->getKey(),
-                    'cantidad' => $cantidadVendido,
-                ]
+                ['id_producto' => $asado->getKey(), 'cantidad' => 3],
             ],
         ];
 
         $createResponse = $this->actAsUser()->postJson('/api/ventas', $payload);
+        $createResponse->assertStatus(201);
         $idVenta = $createResponse->json('data.id_venta');
 
-        // Anular la venta
-        $this->actAsUser()->deleteJson('/api/ventas/' . $idVenta);
-
-        // Verificar que el stock de ambos productos vuelva a sus niveles iniciales
         $this->assertDatabaseHas('productos', [
-            'id_producto' => $polloAsado->getKey(),
-            'stock_actual' => $stockPolloAsado,
+            'id_producto' => $asado->getKey(),
+            'stock_actual' => 7,
+        ]);
+        $this->assertDatabaseHas('productos', [
+            'id_producto' => $crudo->getKey(),
+            'stock_actual' => 15,
         ]);
 
+        $this->actAsUser()->deleteJson('/api/ventas/' . $idVenta)
+            ->assertStatus(200);
+
         $this->assertDatabaseHas('productos', [
-            'id_producto' => $polloCrudo->getKey(),
-            'stock_actual' => $stockPolloCrudo,
+            'id_producto' => $asado->getKey(),
+            'stock_actual' => 10,
+        ]);
+        $this->assertDatabaseHas('productos', [
+            'id_producto' => $crudo->getKey(),
+            'stock_actual' => 15,
         ]);
     }
 

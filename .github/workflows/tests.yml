@@ -1,0 +1,24 @@
+name: Backend tests
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: pdo_mysql, mbstring
+          coverage: none
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist
+      - name: PHP syntax check
+        run: find app routes tests -name "*.php" -print0 | xargs -0 -n1 php -l
+      - name: Unit tests (sin base de datos)
+        run: php artisan test --testsuite=Unit
+# La suite Feature requiere la BD de negocio; no hay migraciones ni seed
+# sanitizado versionado. Pendiente de autorización para CI reproducible.
